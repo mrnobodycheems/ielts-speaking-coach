@@ -141,3 +141,261 @@ def get_ai_client(config):
     return OpenAI(**kwargs)
 
 
+# ---------------------------------------------------------------- 前端页面
+# 单页 HTML 直接内嵌在这里（扁平文件结构，方便 GitHub 网页上传，不用 templates/ 文件夹）。
+# 里面保留 Jinja 表达式：demo_mode 演示提示、questions 题库 JSON，渲染方式和以前一样。
+INDEX_HTML = r"""
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>雅思口语陪练 · IELTS Speaking Coach</title>
+<style>
+  :root {
+    --bg: #f6f7fb; --card: #ffffff; --ink: #1c2333; --muted: #667085;
+    --accent: #2563eb; --accent-dark: #1d4ed8; --line: #e4e7f0;
+    --good: #067647; --warn-bg: #fffaeb; --warn-ink: #b54708;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 20px 16px 48px; }
+  header { text-align: center; padding: 18px 0 6px; }
+  header h1 { font-size: 26px; margin: 0 0 4px; }
+  header p { margin: 0; color: var(--muted); font-size: 14px; }
+  .demo-notice {
+    background: var(--warn-bg); color: var(--warn-ink);
+    border: 1px solid #fedf89; border-radius: 10px;
+    padding: 10px 14px; font-size: 14px; margin: 14px 0 0;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 18px; margin-top: 16px;
+  }
+  .tabs { display: flex; gap: 8px; }
+  .tab {
+    flex: 1; padding: 10px 0; border-radius: 10px; cursor: pointer;
+    border: 1px solid var(--line); background: #fff; font-size: 15px; color: var(--muted);
+  }
+  .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .topic { color: var(--muted); font-size: 13px; margin-top: 14px; }
+  .question { font-size: 19px; font-weight: 600; margin: 4px 0 12px; }
+  .hint { color: var(--muted); font-size: 13px; margin: 0 0 6px; }
+  button {
+    font: inherit; cursor: pointer; border-radius: 10px;
+    border: 1px solid var(--line); background: #fff; padding: 10px 16px;
+  }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn-primary:active { background: var(--accent-dark); }
+  .btn-record { background: #d92d20; border-color: #d92d20; color: #fff; font-weight: 600; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .timer { font-variant-numeric: tabular-nums; font-size: 18px; font-weight: 600; min-width: 64px; }
+  .recording-dot { color: #d92d20; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  audio { width: 100%; margin-top: 12px; }
+  .upload { font-size: 14px; color: var(--muted); margin-top: 14px; }
+  .error { color: #b42318; font-size: 14px; margin-top: 10px; min-height: 1em; }
+  .loading { color: var(--muted); font-size: 14px; margin-top: 10px; }
+  .result h2 { font-size: 17px; margin: 18px 0 6px; }
+  .result h2:first-child { margin-top: 0; }
+  .result ul { margin: 6px 0; padding-left: 20px; }
+  .result li { margin: 4px 0; }
+  .transcript, .better {
+    background: #f2f4fb; border-radius: 10px; padding: 12px 14px; font-size: 15px;
+  }
+  .strike { text-decoration: line-through; color: #b42318; }
+  .fixed { color: var(--good); font-weight: 600; }
+  .explain { color: var(--muted); font-size: 14px; }
+  .band {
+    display: inline-block; background: #eef4ff; color: var(--accent-dark);
+    border-radius: 999px; padding: 4px 14px; font-weight: 700; font-size: 17px;
+  }
+  .history-item { border-top: 1px solid var(--line); padding: 10px 0; font-size: 14px; }
+  .history-item:first-of-type { border-top: none; }
+  .history-meta { color: var(--muted); font-size: 13px; }
+  footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 28px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🎤 雅思口语陪练</h1>
+    <p>IELTS Speaking Coach · 录一段回答，AI 帮你挑发音、语法和用词</p>
+  </header>
+
+  {% if demo_mode %}
+  <div class="demo-notice">演示模式：服务器还没配置 OpenAI API key，提交后会返回一份示例反馈。配置好 key 后即可分析你自己的录音。</div>
+  {% endif %}
+
+  <section class="card">
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-part="1">Part 1 日常</button>
+      <button class="tab" data-part="2">Part 2 话题卡</button>
+      <button class="tab" data-part="3">Part 3 讨论</button>
+    </div>
+    <div class="topic" id="topic"></div>
+    <p class="question" id="question"></p>
+    <p class="hint" id="partHint"></p>
+    <button id="newQuestion" type="button">🔀 换一题</button>
+  </section>
+
+  <section class="card">
+    <div class="row" style="margin-top:0">
+      <button id="recordBtn" class="btn-record" type="button">● 开始录音</button>
+      <span class="timer" id="timer">00:00</span>
+      <span id="recState"></span>
+    </div>
+    <audio id="playback" controls hidden></audio>
+    <div class="upload">
+      录不了音？也可以直接上传音频文件：
+      <input type="file" id="fileInput" accept="audio/*">
+    </div>
+    <div class="row">
+      <button id="submitBtn" class="btn-primary" type="button" disabled>提交分析</button>
+      <span class="loading" id="loading" hidden>正在听你的录音并生成反馈，稍等几秒…</span>
+    </div>
+    <div class="error" id="error"></div>
+  </section>
+
+  <section class="card result" id="result" hidden>
+    <h2>📝 你的回答（转写）</h2>
+    <div class="transcript" id="rTranscript"></div>
+
+    <h2>🔊 发音提示</h2>
+    <ul id="rPronunciation"></ul>
+
+    <h2>✏️ 语法纠正</h2>
+    <ul id="rGrammar"></ul>
+
+    <h2>💬 词汇升级</h2>
+    <ul id="rVocabulary"></ul>
+
+    <h2>✨ 更地道的说法</h2>
+    <div class="better" id="rBetter"></div>
+
+    <h2>🌊 流利度点评</h2>
+    <p id="rFluency"></p>
+
+    <h2>🎯 参考分数</h2>
+    <p><span class="band" id="rBand"></span></p>
+    <p id="rEncouragement"></p>
+  </section>
+
+  <section class="card" id="historyCard" hidden>
+    <h2 style="font-size:17px;margin:0 0 6px">🗂️ 练习记录</h2>
+    <div id="history"></div>
+  </section>
+
+  <footer>练习反馈由 AI 生成，参考分数不是雅思官方成绩。</footer>
+</div>
+
+<script>
+const QUESTIONS = {{ questions | tojson }};
+const PART_HINTS = {
+  1: "Part 1：日常话题，回答 20–40 秒就好，说清楚理由。",
+  2: "Part 2：话题卡，先想 1 分钟，再讲 1–2 分钟，尽量讲满。",
+  3: "Part 3：抽象讨论，给观点 + 理由 + 例子，讲 40–60 秒。"
+};
+const MAX_SECONDS = 120;
+
+let currentPart = 1;
+let currentQuestion = null;
+let audioBlob = null;      // 录好的或上传的音频
+let audioName = "recording.webm";
+let mediaRecorder = null;
+let chunks = [];
+let timerId = null;
+let seconds = 0;
+
+const $ = (id) => document.getElementById(id);
+
+function pickQuestion() {
+  const pool = QUESTIONS.filter(q => q.part === currentPart);
+  let next = pool[Math.floor(Math.random() * pool.length)];
+  if (pool.length > 1) {
+    while (currentQuestion && next.question === currentQuestion.question) {
+      next = pool[Math.floor(Math.random() * pool.length)];
+    }
+  }
+  currentQuestion = next;
+  $("topic").textContent = "话题：" + next.topic;
+  $("question").textContent = next.question;
+  $("partHint").textContent = PART_HINTS[currentPart];
+}
+
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    tab.classList.add("active");
+    currentPart = parseInt(tab.dataset.part, 10);
+    pickQuestion();
+  });
+});
+$("newQuestion").addEventListener("click", pickQuestion);
+
+function fmt(s) {
+  return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+}
+
+function setAudio(blob, name) {
+  audioBlob = blob;
+  audioName = name;
+  const player = $("playback");
+  player.src = URL.createObjectURL(blob);
+  player.hidden = false;
+  $("submitBtn").disabled = false;
+  $("error").textContent = "";
+}
+
+async function toggleRecord() {
+  if (mediaRecorder && mediaRecorder.state === "recording") {
+    mediaRecorder.stop();
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    chunks = [];
+    mediaRecorder = new MediaRecorder(stream);
+    mediaRecorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    mediaRecorder.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      clearInterval(timerId);
+      $("recordBtn").textContent = "● 重新录音";
+      $("recState").innerHTML = "";
+      const type = mediaRecorder.mimeType || "audio/webm";
+      const ext = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm";
+      setAudio(new Blob(chunks, { type }), "recording." + ext);
+    };
+    mediaRecorder.start();
+    seconds = 0;
+    $("timer").textContent = fmt(0);
+    $("recordBtn").textContent = "■ 停止录音";
+    $("recState").innerHTML = '<span class="recording-dot">●</span> 录音中…';
+    timerId = setInterval(() => {
+      seconds += 1;
+      $("timer").textContent = fmt(seconds);
+      if (seconds >= MAX_SECONDS && mediaRecorder.state === "recording") mediaRecorder.stop();
+    }, 1000);
+  } catch (err) {
+    $("error").textContent = "打不开麦克风，请允许浏览器使用麦克风，或者改用下面的上传音频。";
+  }
+}
+$("recordBtn").addEventListener("click", toggleRecord);
+
+$("fileInput").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (file) setAudio(file, file.name);
+});
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
