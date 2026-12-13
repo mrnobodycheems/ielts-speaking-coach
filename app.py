@@ -265,6 +265,11 @@ INDEX_HTML = r"""
   .recording-dot { color: var(--red); animation: blink 1s steps(2, start) infinite; }
   @keyframes blink { 50% { opacity: .2; } }
   audio { width: 100%; margin-top: 14px; }
+  .download-link {
+    display: inline-block; font-weight: 600; text-decoration: none;
+    border: 3px solid var(--ink); background: #fff; color: var(--ink);
+    padding: 9px 16px; box-shadow: var(--shadow-sm);
+  }
   .upload { font-size: 14px; color: var(--muted); margin-top: 16px; }
   .upload input { font: inherit; font-size: 13px; margin-top: 6px; max-width: 100%; }
   #prepNotes {
@@ -396,6 +401,9 @@ INDEX_HTML = r"""
       <span id="recState"></span>
     </div>
     <audio id="playback" controls hidden></audio>
+    <div class="row" id="downloadRow" hidden>
+      <a id="downloadLink" class="download-link" href="#" download="recording.webm">⬇ Download this recording</a>
+    </div>
     <div class="upload">
       Can't record? Upload an audio file instead:<br>
       <input type="file" id="fileInput" accept="audio/*">
@@ -551,6 +559,8 @@ let mediaRecorder = null;
 let chunks = [];
 let timerId = null;
 let seconds = 0;
+let audioUrl = null;
+let suppressNextAudio = false;
 
 const $ = (id) => document.getElementById(id);
 
@@ -569,6 +579,32 @@ function pickQuestion() {
   $("prepBox").hidden = currentPart !== 2;
   resetPrep();
   if (currentPart === 2) $("prepNotes").value = "";
+  clearRecording();
+}
+
+function clearRecording() {
+  // Switching part or question starts fresh: stop any recording in
+  // progress and remove the previous answer's playback and feedback.
+  if (mediaRecorder && mediaRecorder.state === "recording") {
+    suppressNextAudio = true;
+    mediaRecorder.stop();
+  }
+  clearInterval(timerId);
+  seconds = 0;
+  audioBlob = null;
+  if (audioUrl) { URL.revokeObjectURL(audioUrl); audioUrl = null; }
+  const player = $("playback");
+  player.pause();
+  player.removeAttribute("src");
+  player.hidden = true;
+  $("downloadRow").hidden = true;
+  $("timer").textContent = "00:00";
+  $("recState").innerHTML = "";
+  $("recordBtn").textContent = "● Start recording";
+  $("submitBtn").disabled = true;
+  $("error").textContent = "";
+  $("fileInput").value = "";
+  $("result").hidden = true;
 }
 
 let prepId = null;
@@ -610,11 +646,18 @@ function fmt(s) {
 }
 
 function setAudio(blob, name, durationSeconds = null) {
+  if (suppressNextAudio) { suppressNextAudio = false; return; }
   audioBlob = blob;
   audioName = name;
+  if (audioUrl) URL.revokeObjectURL(audioUrl);
+  audioUrl = URL.createObjectURL(blob);
   const player = $("playback");
-  player.src = URL.createObjectURL(blob);
+  player.src = audioUrl;
   player.hidden = false;
+  const link = $("downloadLink");
+  link.href = audioUrl;
+  link.download = "ielts-part" + currentPart + "-" + name;
+  $("downloadRow").hidden = false;
   if (durationSeconds !== null && durationSeconds < MIN_SECONDS) {
     // Too short for the AI to judge: guide the student instead of
     // sending it to the API and failing with a confusing error.
