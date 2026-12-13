@@ -397,3 +397,243 @@ INDEX_HTML = r"""
   <section class="card result" id="result" hidden>
     <h2><span class="sq">■</span> Your answer (transcript)</h2>
     <div class="transcript" id="rTranscript"></div>
+    <h2><span class="sq">■</span> Pronunciation tips</h2>
+    <ul id="rPronunciation"></ul>
+
+    <h2><span class="sq">■</span> Grammar corrections</h2>
+    <ul id="rGrammar"></ul>
+
+    <h2><span class="sq">■</span> Vocabulary upgrades</h2>
+    <ul id="rVocabulary"></ul>
+
+    <h2><span class="sq">■</span> A more natural version</h2>
+    <div class="better" id="rBetter"></div>
+
+    <h2><span class="sq">■</span> Fluency</h2>
+    <p id="rFluency"></p>
+
+    <h2><span class="sq">■</span> Practice band estimate</h2>
+    <p><span class="band" id="rBand"></span></p>
+    <p id="rEncouragement"></p>
+  </section>
+
+  <section class="card">
+    <h2 class="card-title"><span class="sq">■</span> HOW IT WORKS</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <h3>Pick a question</h3>
+        <p>Choose Part 1, 2, or 3 and get a real IELTS speaking question. Tap "New question" any time.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <h3>Record your answer</h3>
+        <p>Speak into your microphone for up to 2 minutes, listen back, and re-record until you are happy.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <h3>Get AI feedback</h3>
+        <p>Your speech is transcribed and reviewed for pronunciation, grammar, vocabulary, and fluency.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="card-title"><span class="sq">■</span> WHAT YOU GET</h2>
+    <div class="features">
+      <div class="feature">
+        <span class="tag">Transcript</span>
+        <h3>See what you said</h3>
+        <p>A full transcript of your answer, so you can spot repeated words and unfinished sentences.</p>
+      </div>
+      <div class="feature">
+        <span class="tag">Pronunciation</span>
+        <h3>Sound clearer</h3>
+        <p>Concrete tips on sounds Chinese speakers often miss, like /θ/, /v/ vs /w/, and final consonants.</p>
+      </div>
+      <div class="feature">
+        <span class="tag">Grammar</span>
+        <h3>Fix key mistakes</h3>
+        <p>Your most important grammar errors, corrected one by one with a short explanation of each.</p>
+      </div>
+      <div class="feature">
+        <span class="tag">Vocabulary</span>
+        <h3>Say it better</h3>
+        <p>More natural, higher-level word choices to replace basic or repeated expressions.</p>
+      </div>
+      <div class="feature">
+        <span class="tag">Rewrite</span>
+        <h3>A Band 7 version</h3>
+        <p>Your own ideas rewritten the way a fluent speaker would say them — great for shadowing practice.</p>
+      </div>
+      <div class="feature">
+        <span class="tag">Band estimate</span>
+        <h3>Know where you stand</h3>
+        <p>An honest practice estimate with fluency comments, so you can track progress over time.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="card-title"><span class="sq">■</span> QUICK TIPS</h2>
+    <div class="tips">
+      <div class="tip">
+        <h3>Part 1 · Everyday</h3>
+        <p>Answer in 20–40 seconds: give your answer, then one reason or example. Don't stop at one sentence.</p>
+      </div>
+      <div class="tip">
+        <h3>Part 2 · Cue card</h3>
+        <p>Use the full minute to note keywords, then speak for 1–2 minutes covering every bullet point.</p>
+      </div>
+      <div class="tip">
+        <h3>Part 3 · Discussion</h3>
+        <p>Give an opinion, a reason, and an example. Examiners reward developed ideas, not long pauses.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="card-title"><span class="sq">■</span> FAQ</h2>
+    <details class="faq">
+      <summary>Is the band estimate my official IELTS score?</summary>
+      <p>No. It is a practice estimate based on one short answer, meant to show you what to improve next. Your real score depends on the full test with a human examiner.</p>
+    </details>
+    <details class="faq">
+      <summary>How long should I speak?</summary>
+      <p>Part 1: about 20–40 seconds. Part 2: 1–2 minutes, try to fill the time. Part 3: about 40–60 seconds per answer. Recordings here can be up to 2 minutes.</p>
+    </details>
+    <details class="faq">
+      <summary>Is my recording stored?</summary>
+      <p>No. Your audio is sent to the AI provider for transcription and feedback, held only in a temporary file during analysis, and deleted right after. This app does not store your recordings. Your practice history (question, date, and band estimate) is kept only in your own browser.</p>
+    </details>
+    <details class="faq">
+      <summary>Why does the feedback mention Chinese speakers?</summary>
+      <p>The coach is tuned for Chinese IELTS students, so pronunciation tips focus on sounds that are commonly difficult for them. The feedback itself is written in English.</p>
+    </details>
+  </section>
+
+  <section class="card" id="historyCard" hidden>
+    <h2 class="card-title"><span class="sq">■</span> PRACTICE HISTORY</h2>
+    <div id="history"></div>
+  </section>
+
+  <footer>Feedback is generated by AI. The band estimate is for practice only and is not an official IELTS score.</footer>
+</div>
+
+<script>
+const QUESTIONS = {{ questions | tojson }};
+const PART_HINTS = {
+  1: "Part 1: everyday topics — answer for 20–40 seconds and explain your reasons.",
+  2: "Part 2: cue card — take 1 minute to think, then speak for 1–2 minutes and try to fill the time.",
+  3: "Part 3: abstract discussion — give an opinion, a reason, and an example; speak for 40–60 seconds."
+};
+const MAX_SECONDS = 120;
+
+let currentPart = 1;
+let currentQuestion = null;
+let audioBlob = null;      // recorded or uploaded audio
+let audioName = "recording.webm";
+let mediaRecorder = null;
+let chunks = [];
+let timerId = null;
+let seconds = 0;
+
+const $ = (id) => document.getElementById(id);
+
+function pickQuestion() {
+  const pool = QUESTIONS.filter(q => q.part === currentPart);
+  let next = pool[Math.floor(Math.random() * pool.length)];
+  if (pool.length > 1) {
+    while (currentQuestion && next.question === currentQuestion.question) {
+      next = pool[Math.floor(Math.random() * pool.length)];
+    }
+  }
+  currentQuestion = next;
+  $("topic").textContent = "Topic: " + next.topic;
+  $("question").textContent = next.question;
+  $("partHint").textContent = PART_HINTS[currentPart];
+}
+
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    tab.classList.add("active");
+    currentPart = parseInt(tab.dataset.part, 10);
+    pickQuestion();
+  });
+});
+$("newQuestion").addEventListener("click", pickQuestion);
+
+function fmt(s) {
+  return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+}
+
+function setAudio(blob, name) {
+  audioBlob = blob;
+  audioName = name;
+  const player = $("playback");
+  player.src = URL.createObjectURL(blob);
+  player.hidden = false;
+  $("submitBtn").disabled = false;
+  $("error").textContent = "";
+}
+
+async function toggleRecord() {
+  if (mediaRecorder && mediaRecorder.state === "recording") {
+    mediaRecorder.stop();
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    chunks = [];
+    mediaRecorder = new MediaRecorder(stream);
+    mediaRecorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    mediaRecorder.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      clearInterval(timerId);
+      $("recordBtn").textContent = "● Record again";
+      $("recState").innerHTML = "";
+      const type = mediaRecorder.mimeType || "audio/webm";
+      const ext = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm";
+      setAudio(new Blob(chunks, { type }), "recording." + ext);
+    };
+    mediaRecorder.start();
+    seconds = 0;
+    $("timer").textContent = fmt(0);
+    $("recordBtn").textContent = "■ Stop";
+    $("recState").innerHTML = '<span class="recording-dot">●</span> Recording…';
+    timerId = setInterval(() => {
+      seconds += 1;
+      $("timer").textContent = fmt(seconds);
+      if (seconds >= MAX_SECONDS && mediaRecorder.state === "recording") mediaRecorder.stop();
+    }, 1000);
+  } catch (err) {
+    $("error").textContent = "Couldn't access the microphone. Please allow microphone access in your browser, or upload an audio file below instead.";
+  }
+}
+$("recordBtn").addEventListener("click", toggleRecord);
+
+$("fileInput").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (file) setAudio(file, file.name);
+});
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function renderResult(data) {
+  $("rTranscript").textContent = data.transcript || "";
+  $("rPronunciation").innerHTML =
+    (data.pronunciation_tips || []).map(t => "<li>" + esc(t) + "</li>").join("") ||
+    "<li>No pronunciation issues spotted this time — keep it up.</li>";
+  $("rGrammar").innerHTML =
+    (data.grammar || []).map(g =>
+      "<li><span class='strike'>" + esc(g.original) + "</span> → " +
+      "<span class='fixed'>" + esc(g.corrected) + "</span>" +
+      (g.explanation ? "<div class='explain'>" + esc(g.explanation) + "</div>" : "") +
+      "</li>").join("") ||
+    "<li>No obvious grammar mistakes found. Well done.</li>";
+  $("rVocabulary").innerHTML =
