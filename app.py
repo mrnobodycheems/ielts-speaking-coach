@@ -158,3 +158,242 @@ INDEX_HTML = r"""
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #eef1fb; --card: #ffffff; --ink: #17203a; --muted: #55617d;
+    --accent: #2563eb; --accent-dark: #1d4ed8; --accent-soft: #dbe7ff;
+    --amber: #f5b301; --red: #d92d20; --good: #067647;
+    --warn-bg: #fffaeb; --warn-ink: #b54708;
+    --shadow: 6px 6px 0 var(--ink);
+    --shadow-sm: 4px 4px 0 var(--ink);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; color: var(--ink);
+    font-family: "Space Grotesk", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    line-height: 1.6;
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(rgba(37, 99, 235, .10) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(37, 99, 235, .10) 1px, transparent 1px),
+      linear-gradient(rgba(37, 99, 235, .05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(37, 99, 235, .05) 1px, transparent 1px);
+    background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+  }
+  #fxCanvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 999;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 56px; }
+  header { text-align: center; padding: 22px 0 4px; }
+  .logo-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 56px; height: 56px; margin-bottom: 14px;
+    background: var(--accent); color: #fff;
+    border: 3px solid var(--ink); box-shadow: var(--shadow-sm);
+    font-family: "Press Start 2P", monospace; font-size: 18px;
+  }
+  header h1 {
+    font-family: "Press Start 2P", monospace;
+    font-size: clamp(17px, 4.6vw, 26px); line-height: 1.55;
+    margin: 0 0 10px; letter-spacing: .5px;
+  }
+  header h1 .hl { color: var(--accent); }
+  header p { margin: 0 auto; color: var(--muted); font-size: 15px; max-width: 520px; }
+  .pixel-rule {
+    height: 8px; margin: 20px auto 0; max-width: 280px;
+    background-image: repeating-linear-gradient(90deg,
+      var(--accent) 0 12px, transparent 12px 18px,
+      var(--amber) 18px 30px, transparent 30px 36px);
+  }
+  .demo-notice {
+    background: var(--warn-bg); color: var(--warn-ink);
+    border: 3px solid var(--ink); box-shadow: var(--shadow-sm);
+    padding: 12px 16px; font-size: 14px; margin: 20px 0 0; font-weight: 500;
+  }
+  .card {
+    background: var(--card); border: 3px solid var(--ink);
+    box-shadow: var(--shadow); padding: 20px; margin-top: 22px;
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+  .card:hover { transform: translate(-1px, -1px); box-shadow: 7px 7px 0 var(--ink); }
+  .card-title {
+    font-family: "Press Start 2P", monospace; font-size: 13px;
+    line-height: 1.7; margin: 0 0 14px;
+  }
+  .card-title .sq { color: var(--accent); }
+  .tabs { display: flex; gap: 10px; }
+  .tab {
+    flex: 1; padding: 12px 4px; cursor: pointer;
+    border: 3px solid var(--ink); background: #fff;
+    box-shadow: var(--shadow-sm);
+    font-family: "IBM Plex Mono", monospace; font-size: 13px; font-weight: 600;
+    color: var(--muted);
+    transition: transform .08s ease, box-shadow .08s ease, background .12s ease, color .12s ease;
+  }
+  .tab:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--ink); color: var(--ink); }
+  .tab:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+  .tab.active { background: var(--accent); color: #fff; }
+  .topic {
+    display: inline-block; margin-top: 18px; padding: 2px 10px;
+    background: var(--accent-soft); border: 2px solid var(--ink);
+    font-family: "IBM Plex Mono", monospace; font-size: 12px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .6px;
+  }
+  .question { font-size: 20px; font-weight: 700; margin: 12px 0; line-height: 1.45; }
+  .hint { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+  button {
+    font: inherit; font-weight: 600; cursor: pointer;
+    border: 3px solid var(--ink); background: #fff; color: var(--ink);
+    padding: 11px 18px; box-shadow: var(--shadow-sm);
+    transition: transform .08s ease, box-shadow .08s ease, background .12s ease;
+  }
+  button:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--ink); }
+  button:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+  button:disabled { opacity: .45; cursor: not-allowed; box-shadow: 2px 2px 0 var(--ink); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-dark); }
+  .btn-record { background: var(--red); color: #fff; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+  .timer {
+    font-family: "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums;
+    font-size: 20px; font-weight: 600; min-width: 72px;
+    border: 3px solid var(--ink); background: var(--ink); color: #7ee2a8;
+    text-align: center; padding: 4px 8px;
+  }
+  .recording-dot { color: var(--red); animation: blink 1s steps(2, start) infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+  audio { width: 100%; margin-top: 14px; }
+  .upload { font-size: 14px; color: var(--muted); margin-top: 16px; }
+  .upload input { font: inherit; font-size: 13px; margin-top: 6px; max-width: 100%; }
+  .error { color: #b42318; font-size: 14px; font-weight: 500; margin-top: 12px; min-height: 1em; }
+  .loading { color: var(--muted); font-size: 14px; margin-top: 10px; font-family: "IBM Plex Mono", monospace; }
+  .result h2 {
+    font-family: "Press Start 2P", monospace; font-size: 11px;
+    line-height: 1.8; margin: 22px 0 8px;
+  }
+  .result h2:first-child { margin-top: 0; }
+  .result h2 .sq { color: var(--accent); }
+  .result ul { margin: 6px 0; padding-left: 20px; }
+  .result li { margin: 5px 0; }
+  .transcript, .better {
+    background: #f2f5ff; border: 2px solid var(--ink);
+    box-shadow: 3px 3px 0 var(--ink);
+    padding: 12px 14px; font-size: 15px;
+  }
+  .strike { text-decoration: line-through; color: #b42318; }
+  .fixed { color: var(--good); font-weight: 700; }
+  .explain { color: var(--muted); font-size: 14px; }
+  .band {
+    display: inline-block; background: var(--amber); color: var(--ink);
+    border: 3px solid var(--ink); box-shadow: var(--shadow-sm);
+    padding: 6px 16px; font-weight: 700; font-size: 17px;
+    font-family: "IBM Plex Mono", monospace;
+  }
+  .history-item { border-top: 2px dashed #c3cbe0; padding: 10px 0; font-size: 14px; }
+  .history-item:first-of-type { border-top: none; }
+  .history-meta { color: var(--muted); font-size: 13px; font-family: "IBM Plex Mono", monospace; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .step, .feature, .tip {
+    border: 3px solid var(--ink); background: #fbfcff;
+    box-shadow: var(--shadow-sm); padding: 14px;
+    transition: transform .1s ease, box-shadow .1s ease;
+  }
+  .step:hover, .feature:hover, .tip:hover {
+    transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink);
+  }
+  .step-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; margin-bottom: 10px;
+    background: var(--accent); color: #fff; border: 2px solid var(--ink);
+    font-family: "Press Start 2P", monospace; font-size: 12px;
+  }
+  .step h3, .feature h3, .tip h3 { margin: 0 0 6px; font-size: 15px; }
+  .step p, .feature p, .tip p { margin: 0; color: var(--muted); font-size: 14px; }
+  .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+  .feature .tag {
+    display: inline-block; margin-bottom: 8px; padding: 1px 8px;
+    background: var(--accent-soft); border: 2px solid var(--ink);
+    font-family: "IBM Plex Mono", monospace; font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .5px;
+  }
+  .tips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .tip h3 { font-family: "IBM Plex Mono", monospace; font-size: 13px; text-transform: uppercase; letter-spacing: .5px; }
+  details.faq {
+    border: 3px solid var(--ink); background: #fbfcff;
+    box-shadow: var(--shadow-sm); margin-top: 12px;
+  }
+  details.faq summary {
+    cursor: pointer; font-weight: 700; padding: 13px 16px; list-style: none;
+  }
+  details.faq summary::-webkit-details-marker { display: none; }
+  details.faq summary::before { content: "▸ "; color: var(--accent); }
+  details.faq[open] summary::before { content: "▾ "; }
+  details.faq p { margin: 0; padding: 0 16px 14px; color: var(--muted); font-size: 14px; }
+  footer {
+    text-align: center; color: var(--muted); font-size: 13px; margin-top: 34px;
+    font-family: "IBM Plex Mono", monospace;
+  }
+  [hidden] { display: none !important; }
+  @media (max-width: 560px) {
+    .steps, .tips { grid-template-columns: 1fr; }
+    .tabs { gap: 8px; }
+    .tab { font-size: 12px; padding: 12px 2px; }
+    .card { padding: 16px; box-shadow: 4px 4px 0 var(--ink); }
+    .question { font-size: 18px; }
+    button { padding: 12px 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<canvas id="fxCanvas" aria-hidden="true"></canvas>
+<div class="wrap">
+  <header>
+    <div class="logo-badge" aria-hidden="true">IS</div>
+    <h1>IELTS<br><span class="hl">SPEAKING</span> COACH</h1>
+    <p>Record an answer to a real IELTS question and get AI feedback on pronunciation, grammar, and vocabulary — in seconds.</p>
+    <div class="pixel-rule" aria-hidden="true"></div>
+  </header>
+
+  {% if demo_mode %}
+  <div class="demo-notice">Demo mode: no AI API key is configured on the server yet, so submitting returns sample feedback. Configure a key to analyze your own recordings.</div>
+  {% endif %}
+
+  <section class="card">
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-part="1">Part 1 Everyday</button>
+      <button class="tab" data-part="2">Part 2 Cue card</button>
+      <button class="tab" data-part="3">Part 3 Discussion</button>
+    </div>
+    <div><span class="topic" id="topic"></span></div>
+    <p class="question" id="question"></p>
+    <p class="hint" id="partHint"></p>
+    <button id="newQuestion" type="button">▸ New question</button>
+  </section>
+
+  <section class="card">
+    <div class="row" style="margin-top:0">
+      <button id="recordBtn" class="btn-record" type="button">● Start recording</button>
+      <span class="timer" id="timer">00:00</span>
+      <span id="recState"></span>
+    </div>
+    <audio id="playback" controls hidden></audio>
+    <div class="upload">
+      Can't record? Upload an audio file instead:<br>
+      <input type="file" id="fileInput" accept="audio/*">
+    </div>
+    <div class="row">
+      <button id="submitBtn" class="btn-primary" type="button" disabled>Get feedback</button>
+      <span class="loading" id="loading" hidden>Listening to your recording and preparing feedback, just a few seconds…</span>
+    </div>
+    <div class="error" id="error"></div>
+  </section>
+
+  <section class="card result" id="result" hidden>
+    <h2><span class="sq">■</span> Your answer (transcript)</h2>
+    <div class="transcript" id="rTranscript"></div>
