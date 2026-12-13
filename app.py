@@ -403,6 +403,7 @@ INDEX_HTML = r"""
         <option value="ko">한국어</option>
       </select>
     </p>
+    <p id="langHint" style="margin:8px auto 0;text-align:center;font-size:14px">Please choose your feedback language before you start the test.</p>
   </header>
 
   {% if demo_mode %}
@@ -926,6 +927,7 @@ document.addEventListener("click", (e) => {
 const I18N = {
 "Record an answer to a real IELTS question and get AI feedback on pronunciation, grammar, and vocabulary — in seconds, for IELTS candidates everywhere.": {zh:"录下你对真实雅思题目的回答，几秒内获得发音、语法和词汇的 AI 反馈——面向全世界的雅思考生。",ja:"本番形式の質問に答えて録音すると、発音・文法・語彙のAIフィードバックが数秒で得られます。世界中のIELTS受験者向け。",es:"Graba una respuesta a una pregunta real de IELTS y recibe comentarios de IA sobre pronunciación, gramática y vocabulario en segundos, para candidatos de todo el mundo.",de:"Nimm eine Antwort auf eine echte IELTS-Frage auf und erhalte in Sekunden KI-Feedback zu Aussprache, Grammatik und Wortschatz — für IELTS-Kandidaten überall.",ko:"실제 IELTS 질문에 답해 녹음하면 발음, 문법, 어휘에 대한 AI 피드백을 몇 초 만에 받을 수 있습니다. 전 세계 IELTS 수험생을 위해."},
 "Feedback language": {zh:"反馈语言",ja:"フィードバック言語",es:"Idioma de los comentarios",de:"Feedback-Sprache",ko:"피드백 언어"},
+"Please choose your feedback language before you start the test.": {zh:"请您务必在开始测试前选择您所需要的语言。",ja:"テストを始める前に、必ずご希望の言語を選んでください。",es:"Por favor, elige el idioma que necesitas antes de empezar la prueba.",de:"Bitte wähle unbedingt vor Beginn des Tests deine gewünschte Sprache.",ko:"테스트를 시작하기 전에 꼭 필요한 언어를 선택해 주세요."},
 "★ Welcome to my GitHub — star this project": {zh:"★ 欢迎来到我的 GitHub — 给这个项目点星",ja:"★ 私のGitHubへようこそ — このプロジェクトにスターを",es:"★ Bienvenido a mi GitHub — dale una estrella a este proyecto",de:"★ Willkommen auf meinem GitHub — gib diesem Projekt einen Stern",ko:"★ 제 GitHub에 오신 것을 환영합니다 — 이 프로젝트에 스타를 눌러주세요"},
 "HOW IT WORKS": {zh:"如何使用",ja:"使い方",es:"CÓMO FUNCIONA",de:"SO FUNKTIONIERT ES",ko:"사용 방법"},
 "Pick a question": {zh:"选择题目",ja:"質問を選ぶ",es:"Elige una pregunta",de:"Frage auswählen",ko:"질문 선택"},
