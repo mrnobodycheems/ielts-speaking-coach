@@ -492,15 +492,15 @@ INDEX_HTML = r"""
     <div class="tips">
       <div class="tip">
         <h3>Part 1 · Everyday</h3>
-        <p>Answer in 20–40 seconds: give your answer, then one reason or example. Don't stop at one sentence.</p>
+        <p>Part 1 lasts 4–5 minutes in the real test. Answer each question in about 20–40 seconds: give your answer, then one reason or example. Don't stop at one sentence.</p>
       </div>
       <div class="tip">
         <h3>Part 2 · Cue card</h3>
-        <p>Use the full minute to note keywords, then speak for 1–2 minutes covering every bullet point.</p>
+        <p>Official format: 1 minute to prepare, then speak for 1–2 minutes covering every bullet point. The examiner stops you at 2 minutes.</p>
       </div>
       <div class="tip">
         <h3>Part 3 · Discussion</h3>
-        <p>Give an opinion, a reason, and an example. Examiners reward developed ideas, not long pauses.</p>
+        <p>Part 3 lasts 4–5 minutes in the real test. Give an opinion, a reason, and an example, about 40–60 seconds per answer. Examiners reward developed ideas, not long pauses.</p> not long pauses.</p>
       </div>
     </div>
   </section>
@@ -513,7 +513,7 @@ INDEX_HTML = r"""
     </details>
     <details class="faq">
       <summary>How long should I speak?</summary>
-      <p>Part 1: about 20–40 seconds. Part 2: 1–2 minutes, try to fill the time. Part 3: about 40–60 seconds per answer. Recordings here can be up to 2 minutes.</p>
+      <p>The full IELTS Speaking test lasts 11–14 minutes. Part 1: 4–5 minutes of short questions, about 20–40 seconds per answer. Part 2: 1 minute to prepare, then speak for 1–2 minutes; the examiner stops you at 2 minutes. Part 3: 4–5 minutes of discussion, about 40–60 seconds per answer. This app follows the same timings.</p>
     </details>
     <details class="faq">
       <summary>Is my recording stored?</summary>
@@ -536,9 +536,9 @@ INDEX_HTML = r"""
 <script>
 const QUESTIONS = {{ questions | tojson }};
 const PART_HINTS = {
-  1: "Part 1: everyday topics — answer for 20–40 seconds and explain your reasons.",
-  2: "Part 2: cue card — take 1 minute to think, then speak for 1–2 minutes and try to fill the time.",
-  3: "Part 3: abstract discussion — give an opinion, a reason, and an example; speak for 40–60 seconds."
+  1: "Part 1 (4–5 minutes in the real test): everyday topics — answer each question for about 20–40 seconds and explain your reasons.",
+  2: "Part 2 (official format): 1 minute to prepare with notes, then speak for 1–2 minutes. The examiner stops you at 2 minutes, so aim to fill the time.",
+  3: "Part 3 (4–5 minutes in the real test): abstract discussion — give an opinion, a reason, and an example; speak for about 40–60 seconds per answer."
 };
 const MAX_SECONDS = 120;
 const MIN_SECONDS = 10;
