@@ -877,14 +877,14 @@ renderHistory();
       const angle = Math.random() * Math.PI * 2;
       const speed = burst ? 0.6 + Math.random() * 1.8 : 0;
       particles.push({
-        // Exact cursor-tip coordinates (clientX/clientY is the hotspot),
-        // no grid snapping, so particles sit right on the pointer tip.
-        x, y,
+        // Cursor-tip coordinates plus a small right/down offset so the
+        // squares sit under the arrow body instead of looking left of it.
+        x: x + 5, y: y + 7,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed - (burst ? 0.6 : 0),
         size: burst ? 4 + Math.random() * 4 : 6,
         life: 1,
-        decay: burst ? 0.03 + Math.random() * 0.02 : 0.06,
+        decay: burst ? 0.02 + Math.random() * 0.015 : 0.035,
         burst: !!burst,
         color: COLORS[Math.floor(Math.random() * COLORS.length)]
       });
@@ -924,7 +924,7 @@ renderHistory();
       } else {
         const dx = x - lastX;
         const dy = y - lastY;
-        const steps = Math.max(1, Math.floor(Math.hypot(dx, dy) / 6));
+        const steps = Math.max(1, Math.floor(Math.hypot(dx, dy) / 10));
         for (let i = 1; i <= steps; i++) {
           spawn(lastX + (dx * i) / steps, lastY + (dy * i) / steps, false);
         }
