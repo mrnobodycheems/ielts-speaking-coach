@@ -369,6 +369,21 @@ INDEX_HTML = r"""
     font-family: "IBM Plex Mono", monospace;
   }
   [hidden] { display: none !important; }
+  .xmas-side {
+    position: fixed; top: 0; bottom: 0; width: 54px; z-index: 1;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 27px 18px, #f5b301 0 6px, transparent 7px),
+      radial-gradient(circle at 14px 58px, #d92d20 0 6px, transparent 7px),
+      radial-gradient(circle at 40px 98px, #2563eb 0 6px, transparent 7px),
+      radial-gradient(circle at 27px 138px, #ffffff 0 5px, transparent 6px),
+      repeating-linear-gradient(45deg, #166534 0 10px, #15803d 10px 20px);
+    background-size: 54px 160px, 54px 160px, 54px 160px, 54px 160px, 54px 54px;
+    border-right: 3px solid var(--ink);
+  }
+  .xmas-side.right { right: 0; border-right: none; border-left: 3px solid var(--ink); }
+  .xmas-side.left { left: 0; }
+  @media (max-width: 1100px) { .xmas-side { display: none; } }
   @media (max-width: 560px) {
     .steps, .tips { grid-template-columns: 1fr; }
     .tabs { gap: 8px; }
@@ -385,6 +400,8 @@ INDEX_HTML = r"""
 </head>
 <body>
 <canvas id="fxCanvas" aria-hidden="true"></canvas>
+<div class="xmas-side left" aria-hidden="true"></div>
+<div class="xmas-side right" aria-hidden="true"></div>
 <div class="wrap">
   <header>
     <div class="logo-badge" aria-hidden="true">IS</div>
@@ -404,6 +421,7 @@ INDEX_HTML = r"""
       </select>
     </p>
     <p id="langHint" style="margin:8px auto 0;text-align:center;font-size:14px">Please choose your feedback language before you start the test.</p>
+    <p style="margin:14px auto 0;text-align:center"><button id="themeBtn" type="button">🎨 Theme: Blue</button></p>
   </header>
 
   {% if demo_mode %}
@@ -993,6 +1011,31 @@ $("langSelect").addEventListener("change", () => {
   localStorage.setItem("ielts-coach-lang", $("langSelect").value);
   applyLanguage($("langSelect").value);
 });
+// ---- Theme color presets (readable, classic palettes only) ----
+const THEMES = [
+  { name: "Blue", accent: "#2563eb", dark: "#1d4ed8", soft: "#dbe7ff", bg: "#eef1fb" },
+  { name: "Christmas Red", accent: "#c81e1e", dark: "#991b1b", soft: "#fde3e3", bg: "#fdf0ef" },
+  { name: "Forest Green", accent: "#15803d", dark: "#166534", soft: "#dcf5e5", bg: "#edf7f0" },
+  { name: "Warm Amber", accent: "#b45309", dark: "#92400e", soft: "#fdeeda", bg: "#fdf6ec" },
+  { name: "Royal Purple", accent: "#7c3aed", dark: "#6d28d9", soft: "#e9e2ff", bg: "#f3f0fd" }
+];
+let themeIndex = Math.min(THEMES.length - 1, Math.max(0, parseInt(localStorage.getItem("ielts-coach-theme") || "0", 10) || 0));
+function applyTheme() {
+  const t = THEMES[themeIndex];
+  const root = document.documentElement.style;
+  root.setProperty("--accent", t.accent);
+  root.setProperty("--accent-dark", t.dark);
+  root.setProperty("--accent-soft", t.soft);
+  root.setProperty("--bg", t.bg);
+  $("themeBtn").textContent = "🎨 Theme: " + t.name;
+  localStorage.setItem("ielts-coach-theme", String(themeIndex));
+}
+$("themeBtn").addEventListener("click", () => {
+  themeIndex = (themeIndex + 1) % THEMES.length;
+  applyTheme();
+});
+applyTheme();
+
 pickQuestion();
 renderHistory();
 
