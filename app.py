@@ -384,6 +384,22 @@ INDEX_HTML = r"""
   .xmas-side.right { right: 0; border-right: none; border-left: 3px solid var(--ink); }
   .xmas-side.left { left: 0; }
   @media (max-width: 1100px) { .xmas-side { display: none; } }
+  #eggOverlay {
+    position: fixed; inset: 0; z-index: 50; display: none;
+    align-items: center; justify-content: center;
+    background: rgba(23, 32, 58, .82);
+  }
+  #eggOverlay.show { display: flex; }
+  .egg-card {
+    background: #fff; border: 4px solid var(--ink); box-shadow: 8px 8px 0 var(--ink);
+    padding: 28px 36px; text-align: center; max-width: 90vw;
+  }
+  .egg-frog { font-size: 110px; line-height: 1.1; animation: eggLaugh .28s ease-in-out infinite alternate; }
+  @keyframes eggLaugh {
+    from { transform: translateY(0) rotate(-4deg) scale(1); }
+    to { transform: translateY(-14px) rotate(4deg) scale(1.06); }
+  }
+  .egg-text { font-family: "Press Start 2P", monospace; font-size: 14px; margin: 14px 0; }
   @media (max-width: 560px) {
     .steps, .tips { grid-template-columns: 1fr; }
     .tabs { gap: 8px; }
@@ -402,6 +418,14 @@ INDEX_HTML = r"""
 <canvas id="fxCanvas" aria-hidden="true"></canvas>
 <div class="xmas-side left" aria-hidden="true"></div>
 <div class="xmas-side right" aria-hidden="true"></div>
+<div id="eggOverlay" role="dialog" aria-label="Easter egg">
+  <div class="egg-card">
+    <div class="egg-frog" aria-hidden="true">🐸</div>
+    <div class="egg-text">OH HO HO HO!</div>
+    <p>You found the laughing frog. Now back to speaking practice!</p>
+    <button id="eggClose" type="button">Close</button>
+  </div>
+</div>
 <div class="wrap">
   <header>
     <div class="logo-badge" aria-hidden="true">IS</div>
@@ -1045,6 +1069,20 @@ $("themeBtn").addEventListener("click", () => {
   applyTheme();
 });
 applyTheme();
+
+// ---- Easter egg: click the logo badge 5 times ----
+let eggClicks = 0;
+document.querySelector(".logo-badge").addEventListener("click", () => {
+  eggClicks += 1;
+  if (eggClicks >= 5) {
+    eggClicks = 0;
+    $("eggOverlay").classList.add("show");
+  }
+});
+$("eggClose").addEventListener("click", () => $("eggOverlay").classList.remove("show"));
+$("eggOverlay").addEventListener("click", (e) => {
+  if (e.target.id === "eggOverlay") $("eggOverlay").classList.remove("show");
+});
 
 pickQuestion();
 renderHistory();
