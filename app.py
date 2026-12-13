@@ -528,6 +528,7 @@ const PART_HINTS = {
   3: "Part 3: abstract discussion — give an opinion, a reason, and an example; speak for 40–60 seconds."
 };
 const MAX_SECONDS = 120;
+const MIN_SECONDS = 10;
 
 let currentPart = 1;
 let currentQuestion = null;
@@ -568,12 +569,20 @@ function fmt(s) {
   return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
 }
 
-function setAudio(blob, name) {
+function setAudio(blob, name, durationSeconds = null) {
   audioBlob = blob;
   audioName = name;
   const player = $("playback");
   player.src = URL.createObjectURL(blob);
   player.hidden = false;
+  if (durationSeconds !== null && durationSeconds < MIN_SECONDS) {
+    // Too short for the AI to judge: guide the student instead of
+    // sending it to the API and failing with a confusing error.
+    $("submitBtn").disabled = true;
+    $("error").textContent = "That recording was only " + durationSeconds +
+      " seconds — too short to give feedback on. Please record again and speak in English for at least 30 seconds, close to the microphone.";
+    return;
+  }
   $("submitBtn").disabled = false;
   $("error").textContent = "";
 }
@@ -595,7 +604,7 @@ async function toggleRecord() {
       $("recState").innerHTML = "";
       const type = mediaRecorder.mimeType || "audio/webm";
       const ext = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm";
-      setAudio(new Blob(chunks, { type }), "recording." + ext);
+      setAudio(new Blob(chunks, { type }), "recording." + ext, seconds);
     };
     mediaRecorder.start();
     seconds = 0;
@@ -817,7 +826,7 @@ def analyze():
             )
         transcript = (transcription.text or "").strip()
         if not transcript:
-            return jsonify({"error": "We couldn't hear that recording clearly. Please move closer to the microphone and try again."}), 422
+            return jsonify({"error": "We couldn't hear any English in that recording. Please move closer to the microphone, speak in English for at least 30 seconds, and try again."}), 422
 
         completion = client.chat.completions.create(
             model=config["chat_model"],
