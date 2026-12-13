@@ -850,7 +850,7 @@ $("submitBtn").addEventListener("click", async () => {
 pickQuestion();
 renderHistory();
 
-// ---- Pixel mouse effects: grid-snapped trail + click burst (subtle) ----
+// ---- Pixel mouse effects: trail hugs the cursor tip + click burst ----
 (function () {
   const finePointer = window.matchMedia("(pointer: fine)").matches;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -859,11 +859,10 @@ renderHistory();
   const canvas = $("fxCanvas");
   const ctx = canvas.getContext("2d");
   const COLORS = ["#2563eb", "#5b8cff", "#f5b301", "#17203a"];
-  const GRID = 12;
   let particles = [];
   let rafId = null;
-  let lastSpawn = 0;
-  let lastCell = "";
+  let lastX = null;
+  let lastY = null;
 
   function resize() {
     canvas.width = window.innerWidth;
@@ -878,13 +877,15 @@ renderHistory();
       const angle = Math.random() * Math.PI * 2;
       const speed = burst ? 0.6 + Math.random() * 1.8 : 0;
       particles.push({
-        x: Math.round(x / GRID) * GRID,
-        y: Math.round(y / GRID) * GRID,
+        // Exact cursor-tip coordinates (clientX/clientY is the hotspot),
+        // no grid snapping, so particles sit right on the pointer tip.
+        x, y,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed - (burst ? 0.6 : 0),
-        size: burst ? 4 + Math.random() * 4 : 7,
+        size: burst ? 4 + Math.random() * 4 : 6,
         life: 1,
-        decay: burst ? 0.03 + Math.random() * 0.02 : 0.045,
+        decay: burst ? 0.03 + Math.random() * 0.02 : 0.06,
+        burst: !!burst,
         color: COLORS[Math.floor(Math.random() * COLORS.length)]
       });
     }
@@ -898,25 +899,39 @@ renderHistory();
     for (const p of particles) {
       p.x += p.vx;
       p.y += p.vy;
-      p.vy += 0.045;
+      if (p.burst) p.vy += 0.045;
       p.life -= p.decay;
       const s = Math.max(1, Math.round(p.size * p.life));
       ctx.globalAlpha = Math.max(0, p.life) * 0.75;
       ctx.fillStyle = p.color;
-      ctx.fillRect(Math.round(p.x / 2) * 2, Math.round(p.y / 2) * 2, s, s);
+      // Center each pixel square on the cursor tip point itself.
+      ctx.fillRect(Math.round(p.x - s / 2), Math.round(p.y - s / 2), s, s);
     }
     ctx.globalAlpha = 1;
     rafId = particles.length ? requestAnimationFrame(tick) : null;
     if (!particles.length) ctx.clearRect(0, 0, canvas.width, canvas.height);
   }
 
-  window.addEventListener("mousemove", (e) => {
-    const now = performance.now();
-    const cell = Math.round(e.clientX / GRID) + ":" + Math.round(e.clientY / GRID);
-    if (now - lastSpawn < 36 || cell === lastCell) return;
-    lastSpawn = now;
-    lastCell = cell;
-    spawn(e.clientX, e.clientY, false);
+  window.addEventListener("pointermove", (e) => {
+    // Use coalesced events so fast moves still trace the exact path of
+    // the cursor tip, interpolating every few pixels with no throttle.
+    const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const ev of events) {
+      const x = ev.clientX;
+      const y = ev.clientY;
+      if (lastX === null) {
+        spawn(x, y, false);
+      } else {
+        const dx = x - lastX;
+        const dy = y - lastY;
+        const steps = Math.max(1, Math.floor(Math.hypot(dx, dy) / 6));
+        for (let i = 1; i <= steps; i++) {
+          spawn(lastX + (dx * i) / steps, lastY + (dy * i) / steps, false);
+        }
+      }
+      lastX = x;
+      lastY = y;
+    }
   }, { passive: true });
 
   window.addEventListener("mousedown", (e) => {
