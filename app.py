@@ -561,6 +561,7 @@ let timerId = null;
 let seconds = 0;
 let audioUrl = null;
 let suppressNextAudio = false;
+const partState = {};  // each part keeps its own question, recording and feedback
 
 const $ = (id) => document.getElementById(id);
 
@@ -579,7 +580,64 @@ function pickQuestion() {
   $("prepBox").hidden = currentPart !== 2;
   resetPrep();
   if (currentPart === 2) $("prepNotes").value = "";
+  delete partState[currentPart];
   clearRecording();
+}
+
+function savePartState() {
+  if (mediaRecorder && mediaRecorder.state === "recording") {
+    suppressNextAudio = true;
+    mediaRecorder.stop();
+  }
+  clearInterval(timerId);
+  partState[currentPart] = {
+    question: currentQuestion,
+    audioBlob, audioName, audioUrl, seconds,
+    submitDisabled: $("submitBtn").disabled,
+    error: $("error").textContent,
+    resultHidden: $("result").hidden,
+    resultHtml: $("result").innerHTML,
+    prepNotes: $("prepNotes").value
+  };
+}
+
+function restorePartState() {
+  const s = partState[currentPart];
+  if (!s || !s.question) { pickQuestion(); return; }
+  currentQuestion = s.question;
+  audioBlob = s.audioBlob;
+  audioName = s.audioName;
+  audioUrl = s.audioUrl;
+  seconds = s.seconds;
+  $("topic").textContent = "Topic: " + s.question.topic;
+  $("question").textContent = s.question.question;
+  $("partHint").textContent = PART_HINTS[currentPart];
+  $("prepBox").hidden = currentPart !== 2;
+  resetPrep();
+  $("prepNotes").value = s.prepNotes || "";
+  const player = $("playback");
+  if (audioUrl) {
+    player.src = audioUrl;
+    player.hidden = false;
+    const link = $("downloadLink");
+    link.href = audioUrl;
+    link.download = "ielts-part" + currentPart + "-" + audioName;
+    $("downloadRow").hidden = false;
+    $("recordBtn").textContent = "● Record again";
+  } else {
+    player.pause();
+    player.removeAttribute("src");
+    player.hidden = true;
+    $("downloadRow").hidden = true;
+    $("recordBtn").textContent = "● Start recording";
+  }
+  $("timer").textContent = fmt(seconds);
+  $("recState").innerHTML = "";
+  $("submitBtn").disabled = s.submitDisabled;
+  $("error").textContent = s.error;
+  $("fileInput").value = "";
+  $("result").innerHTML = s.resultHtml;
+  $("result").hidden = s.resultHidden;
 }
 
 function clearRecording() {
@@ -633,10 +691,13 @@ $("prepBtn").addEventListener("click", () => {
 
 document.querySelectorAll(".tab").forEach(tab => {
   tab.addEventListener("click", () => {
+    const nextPart = parseInt(tab.dataset.part, 10);
+    if (nextPart === currentPart) return;
+    savePartState();
     document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
     tab.classList.add("active");
-    currentPart = parseInt(tab.dataset.part, 10);
-    pickQuestion();
+    currentPart = nextPart;
+    restorePartState();
   });
 });
 $("newQuestion").addEventListener("click", pickQuestion);
