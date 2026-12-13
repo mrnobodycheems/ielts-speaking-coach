@@ -421,8 +421,8 @@ INDEX_HTML = r"""
 <div id="eggOverlay" role="dialog" aria-label="Easter egg">
   <div class="egg-card">
     <div class="egg-frog" aria-hidden="true">🐸</div>
-    <div class="egg-text">OH HO HO HO!</div>
-    <p>You found the laughing frog. Now back to speaking practice!</p>
+    <div class="egg-text" id="eggTitle">OH HO HO HO!</div>
+    <p id="eggBody">You found the laughing frog. Now back to speaking practice!</p>
     <button id="eggClose" type="button">Close</button>
   </div>
 </div>
@@ -1071,11 +1071,26 @@ $("themeBtn").addEventListener("click", () => {
 applyTheme();
 
 // ---- Easter egg: click the logo badge 5 times ----
+const EGG_TEXT = {
+  en: ["OH HO HO HO!", "You found the laughing frog. Now back to speaking practice!", "Close"],
+  zh: ["哦齁齁齁！", "你发现了大笑奶蛙。现在回去练口语吧！", "关闭"],
+  ja: ["オホホホ！", "笑うカエルを見つけました。さあ、スピーキング練習に戻りましょう！", "閉じる"],
+  es: ["¡OH HO HO HO!", "Encontraste la rana que se ríe. ¡Ahora vuelve a practicar speaking!", "Cerrar"],
+  de: ["OH HO HO HO!", "Du hast den lachenden Frosch gefunden. Jetzt zurück zum Sprechtraining!", "Schließen"],
+  ko: ["오호호호!", "웃는 개구리를 찾았어요. 이제 스피킹 연습으로 돌아가세요!", "닫기"]
+};
+function applyEggText() {
+  const t = EGG_TEXT[$("langSelect").value] || EGG_TEXT.en;
+  $("eggTitle").textContent = t[0];
+  $("eggBody").textContent = t[1];
+  $("eggClose").textContent = t[2];
+}
 let eggClicks = 0;
 document.querySelector(".logo-badge").addEventListener("click", () => {
   eggClicks += 1;
   if (eggClicks >= 5) {
     eggClicks = 0;
+    applyEggText();
     $("eggOverlay").classList.add("show");
   }
 });
