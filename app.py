@@ -92,11 +92,11 @@ DEMO_FEEDBACK = {
     "encouragement": "Your content is complete and your logic is clear — small grammar errors are what's holding you back. Fix the four points above and record again; you'll hear a clear difference.",
 }
 
-FEEDBACK_SYSTEM_PROMPT = """You are an experienced IELTS Speaking examiner giving practice feedback to a Chinese student.
+FEEDBACK_SYSTEM_PROMPT = """You are an experienced IELTS Speaking examiner giving practice feedback to an IELTS student.
 You will receive the IELTS question and a transcript of the student's spoken answer (from speech recognition, so minor transcription errors are possible — do not blame the student for obvious ASR mistakes).
 
 Respond ONLY with a JSON object with exactly these fields:
-- "pronunciation_tips": list of strings in English. Based on words in the transcript that Chinese speakers commonly mispronounce (e.g. /θ/, /v/ vs /w/, final consonants, -ed endings, word stress), give concrete tips. 3-5 items.
+- "pronunciation_tips": list of strings in English. Based on words in the transcript that IELTS candidates commonly mispronounce (e.g. /θ/, /v/ vs /w/, final consonants, -ed endings, word stress), give concrete tips. 3-5 items.
 - "grammar": list of objects {"original": "...", "corrected": "...", "explanation": "explanation in English"}. Pick the most important grammar mistakes (max 5). If none, empty list.
 - "vocabulary": list of objects {"original": "...", "better": "..."}. Suggest more natural or higher-level word choices (max 4).
 - "better_version": a natural, fluent rewrite of the student's answer at Band 7 level, keeping their ideas and roughly the same length.
@@ -356,7 +356,7 @@ INDEX_HTML = r"""
   <header>
     <div class="logo-badge" aria-hidden="true">IS</div>
     <h1>IELTS<br><span class="hl">SPEAKING</span> COACH</h1>
-    <p>Record an answer to a real IELTS question and get AI feedback on pronunciation, grammar, and vocabulary — in seconds.</p>
+    <p>Record an answer to a real IELTS question and get AI feedback on pronunciation, grammar, and vocabulary — in seconds, for IELTS candidates everywhere.</p>
     <div class="pixel-rule" aria-hidden="true"></div>
   </header>
 
@@ -449,7 +449,7 @@ INDEX_HTML = r"""
       <div class="feature">
         <span class="tag">Pronunciation</span>
         <h3>Sound clearer</h3>
-        <p>Concrete tips on sounds Chinese speakers often miss, like /θ/, /v/ vs /w/, and final consonants.</p>
+        <p>Concrete tips on sounds that are easy to miss, like /θ/, /v/ vs /w/, and final consonants.</p>
       </div>
       <div class="feature">
         <span class="tag">Grammar</span>
@@ -507,8 +507,8 @@ INDEX_HTML = r"""
       <p>No. Your audio is sent to the AI provider for transcription and feedback, held only in a temporary file during analysis, and deleted right after. This app does not store your recordings. Your practice history (question, date, and band estimate) is kept only in your own browser.</p>
     </details>
     <details class="faq">
-      <summary>Why does the feedback mention Chinese speakers?</summary>
-      <p>The coach is tuned for Chinese IELTS students, so pronunciation tips focus on sounds that are commonly difficult for them. The feedback itself is written in English.</p>
+      <summary>Who can use this coach?</summary>
+      <p>Anyone preparing for IELTS Speaking, wherever you are from. Pick a part, record an answer, and get feedback you can act on right away.</p>
     </details>
   </section>
 
