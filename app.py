@@ -106,6 +106,29 @@ Respond ONLY with a JSON object with exactly these fields:
 
 Write all explanations in English. Keep examples in English."""
 
+FEEDBACK_LANGUAGES = {
+    "en": "English",
+    "zh": "Simplified Chinese",
+    "ja": "Japanese",
+    "es": "Spanish",
+    "de": "German",
+    "ko": "Korean",
+}
+
+
+def feedback_prompt(language):
+    name = FEEDBACK_LANGUAGES.get(language, "English")
+    if language == "en" or name == "English":
+        return FEEDBACK_SYSTEM_PROMPT
+    return FEEDBACK_SYSTEM_PROMPT + f"""
+
+Language requirement: write every explanatory text bilingually.
+For each pronunciation tip, each grammar explanation, the fluency
+paragraph, and the encouragement: first write it in {name}, then on a
+new line write the same content in English prefixed with "EN: ".
+Keep "original", "corrected", vocabulary items, and "better_version"
+in English only. Do not duplicate anything in English twice."""
+
 
 def get_ai_config():
     """Read the AI provider config from environment variables.
@@ -368,7 +391,18 @@ INDEX_HTML = r"""
     <h1>IELTS<br><span class="hl">SPEAKING</span> COACH</h1>
     <p>Record an answer to a real IELTS question and get AI feedback on pronunciation, grammar, and vocabulary — in seconds, for IELTS candidates everywhere.</p>
     <div class="pixel-rule" aria-hidden="true"></div>
-    <p style="margin:14px 0 0;text-align:center"><a class="download-link" href="https://github.com/mrnobodycheems/ielts-speaking-coach" target="_blank" rel="noopener">★ Welcome to my GitHub — star this project</a></p>
+    <p style="margin:14px auto 0;text-align:center"><a class="download-link" href="https://github.com/mrnobodycheems/ielts-speaking-coach" target="_blank" rel="noopener">★ Welcome to my GitHub — star this project</a></p>
+    <p style="margin:14px auto 0;text-align:center">
+      <label for="langSelect"><strong>Feedback language</strong></label>
+      <select id="langSelect" style="font:inherit;font-weight:600;padding:8px 10px;border:3px solid var(--ink);background:#fff;color:var(--ink)">
+        <option value="en">English</option>
+        <option value="zh">简体中文</option>
+        <option value="ja">日本語</option>
+        <option value="es">Español</option>
+        <option value="de">Deutsch</option>
+        <option value="ko">한국어</option>
+      </select>
+    </p>
   </header>
 
   {% if demo_mode %}
@@ -837,6 +871,7 @@ $("submitBtn").addEventListener("click", async () => {
   const form = new FormData();
   form.append("audio", audioBlob, audioName);
   form.append("question", currentQuestion ? currentQuestion.question : "");
+  form.append("language", $("langSelect").value);
   try {
     const resp = await fetch("/analyze", { method: "POST", body: form });
     const data = await resp.json();
@@ -887,6 +922,62 @@ document.addEventListener("click", (e) => {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
 
+// ---- Feedback / below-content language (question stays in English) ----
+const I18N = {
+"HOW IT WORKS": {zh:"如何使用",ja:"使い方",es:"CÓMO FUNCIONA",de:"SO FUNKTIONIERT ES",ko:"사용 방법"},
+"Pick a question": {zh:"选择题目",ja:"質問を選ぶ",es:"Elige una pregunta",de:"Frage auswählen",ko:"질문 선택"},
+"Choose Part 1, 2, or 3 and get a real IELTS speaking question. Tap \"New question\" any time.": {zh:"选择 Part 1、2 或 3，获取一道真实雅思口语题。随时点“New question”换题。",ja:"Part 1・2・3 を選ぶと本番形式の質問が出ます。「New question」でいつでも変更できます。",es:"Elige la Parte 1, 2 o 3 y recibe una pregunta real de IELTS. Toca «New question» cuando quieras.",de:"Wähle Teil 1, 2 oder 3 und erhalte eine echte IELTS-Frage. Tippe jederzeit auf „New question“.",ko:"Part 1, 2, 3 중 하나를 선택하면 실제 IELTS 질문이 나옵니다. 언제든 “New question”을 눌러 바꿀 수 있습니다."},
+"Record your answer": {zh:"录制回答",ja:"回答を録音",es:"Graba tu respuesta",de:"Antwort aufnehmen",ko:"답변 녹음"},
+"Speak into your microphone for up to 2 minutes, listen back, and re-record until you are happy.": {zh:"对着麦克风说最长 2 分钟，可以回听，不满意就重录。",ja:"マイクに向かって最大2分話し、再生して、納得いくまで録り直せます。",es:"Habla al micrófono hasta 2 minutos, escúchate y vuelve a grabar hasta quedar satisfecho.",de:"Sprich bis zu 2 Minuten ins Mikrofon, höre es dir an und nimm neu auf, bis du zufrieden bist.",ko:"마이크에 최대 2분까지 말하고, 다시 들어보고, 만족할 때까지 재녹음할 수 있습니다."},
+"Get AI feedback": {zh:"获取 AI 反馈",ja:"AIフィードバック",es:"Recibe comentarios de IA",de:"KI-Feedback erhalten",ko:"AI 피드백 받기"},
+"Your speech is transcribed and reviewed for pronunciation, grammar, vocabulary, and fluency.": {zh:"你的语音会被转写，并从发音、语法、词汇和流利度方面点评。",ja:"音声が文字起こしされ、発音・文法・語彙・流暢さが評価されます。",es:"Tu voz se transcribe y se revisa en pronunciación, gramática, vocabulario y fluidez.",de:"Deine Sprache wird transkribiert und zu Aussprache, Grammatik, Wortschatz und Flüssigkeit bewertet.",ko:"음성이 텍스트로 변환되고 발음, 문법, 어휘, 유창성이 평가됩니다."},
+"WHAT YOU GET": {zh:"你将获得",ja:"得られるもの",es:"QUÉ OBTIENES",de:"WAS DU BEKOMMST",ko:"제공 내용"},
+"See what you said": {zh:"看清自己说了什么",ja:"自分の発話を確認",es:"Ve lo que dijiste",de:"Sieh, was du gesagt hast",ko:"내가 말한 내용 확인"},
+"A full transcript of your answer, so you can spot repeated words and unfinished sentences.": {zh:"回答的完整转写，方便发现重复词和没说完的句子。",ja:"回答の全文が表示され、繰り返しや言いかけの文に気づけます。",es:"Transcripción completa de tu respuesta para detectar repeticiones y frases incompletas.",de:"Vollständiges Transkript deiner Antwort, um Wiederholungen und unfertige Sätze zu erkennen.",ko:"답변 전체 텍스트로 반복 단어와 미완성 문장을 확인할 수 있습니다."},
+"Sound clearer": {zh:"发音更清晰",ja:"より明瞭な発音",es:"Suena más claro",de:"Klarer klingen",ko:"더 또렷한 발음"},
+"Concrete tips on sounds that are easy to miss, like /θ/, /v/ vs /w/, and final consonants.": {zh:"针对容易出错的发音给出具体建议，如 /θ/、/v/ 与 /w/、词尾辅音。",ja:"/θ/、/v/ と /w/、語末子音など、間違えやすい音への具体的な助言。",es:"Consejos concretos sobre sonidos fáciles de fallar, como /θ/, /v/ frente a /w/ y consonantes finales.",de:"Konkrete Tipps zu leicht verwechselbaren Lauten wie /θ/, /v/ vs. /w/ und Endkonsonanten.",ko:"/θ/, /v/와 /w/, 끝자음처럼 틀리기 쉬운 발음에 대한 구체적인 팁."},
+"Fix key mistakes": {zh:"改正关键错误",ja:"重要な間違いを修正",es:"Corrige errores clave",de:"Wichtige Fehler beheben",ko:"핵심 실수 교정"},
+"Your most important grammar errors, corrected one by one with a short explanation of each.": {zh:"最重要的语法错误逐个改正，并附简短讲解。",ja:"最も重要な文法ミスを一つずつ直し、短い説明を付けます。",es:"Tus errores gramaticales más importantes, corregidos uno a uno con una breve explicación.",de:"Deine wichtigsten Grammatikfehler, einzeln korrigiert mit kurzer Erklärung.",ko:"가장 중요한 문법 오류를 하나씩 고치고 짧게 설명합니다."},
+"Say it better": {zh:"说得更地道",ja:"より自然な表現",es:"Dilo mejor",de:"Besser ausdrücken",ko:"더 자연스럽게 말하기"},
+"More natural, higher-level word choices to replace basic or repeated expressions.": {zh:"用更自然、更高级的词汇替换基础或重复的表达。",ja:"基本的・繰り返しの表現を、より自然で高度な語彙に置き換えます。",es:"Palabras más naturales y de nivel alto para sustituir expresiones básicas o repetidas.",de:"Natürlichere, anspruchsvollere Wortwahl statt einfacher oder wiederholter Ausdrücke.",ko:"기본적이거나 반복되는 표현을 더 자연스럽고 수준 높은 어휘로 바꿉니다."},
+"A Band 7 version": {zh:"7 分版本",ja:"Band 7 バージョン",es:"Una versión Band 7",de:"Eine Band-7-Version",ko:"Band 7 버전"},
+"Your own ideas rewritten the way a fluent speaker would say them — great for shadowing practice.": {zh:"把你的想法改写成流利说话者的说法，适合跟读练习。",ja:"自分の考えを流暢な話者の言い方に書き換え。シャドーイングに最適。",es:"Tus ideas reescritas como las diría un hablante fluido, ideal para shadowing.",de:"Deine Ideen so umformuliert, wie ein fließender Sprecher sie sagen würde — ideal zum Shadowing.",ko:"내 생각을 유창한 화자처럼 다시 써 주어 섀도잉 연습에 좋습니다."},
+"Know where you stand": {zh:"了解自己的水平",ja:"現在地を知る",es:"Conoce tu nivel",de:"Wisse, wo du stehst",ko:"현재 수준 파악"},
+"An honest practice estimate with fluency comments, so you can track progress over time.": {zh:"诚实的练习分数估计加流利度点评，方便跟踪进步。",ja:"正直な練習スコア推定と流暢さコメントで、進歩を追跡できます。",es:"Una estimación honesta de práctica con comentarios de fluidez para seguir tu progreso.",de:"Eine ehrliche Übungseinschätzung mit Flüssigkeitskommentaren, um Fortschritte zu verfolgen.",ko:"솔직한 연습 점수 추정과 유창성 코멘트로 발전을 추적할 수 있습니다."},
+"QUICK TIPS": {zh:"快速提示",ja:"クイックヒント",es:"CONSEJOS RÁPIDOS",de:"KURZTIPPS",ko:"빠른 팁"},
+"Part 1 lasts 4–5 minutes in the real test. Answer each question in about 20–40 seconds: give your answer, then one reason or example. Don't stop at one sentence.": {zh:"正式考试 Part 1 共 4–5 分钟。每题答约 20–40 秒：先回答，再给一个理由或例子，不要只说一句。",ja:"本番の Part 1 は4〜5分。各質問に約20〜40秒、答え＋理由か例を。1文で止めないこと。",es:"La Parte 1 dura 4–5 minutos en el examen real. Responde cada pregunta en 20–40 segundos: respuesta y una razón o ejemplo.",de:"Teil 1 dauert in der echten Prüfung 4–5 Minuten. Antworte je Frage ca. 20–40 Sekunden: Antwort plus Grund oder Beispiel.",ko:"실제 시험 Part 1은 4–5분입니다. 각 질문에 약 20–40초로 답하고 이유나 예를 덧붙이세요."},
+"Official format: 1 minute to prepare, then speak for 1–2 minutes covering every bullet point. The examiner stops you at 2 minutes.": {zh:"官方形式：准备 1 分钟，然后说 1–2 分钟并覆盖每个要点，考官在 2 分钟叫停。",ja:"公式形式：準備1分、その後1〜2分話し、全項目に触れる。2分で止められます。",es:"Formato oficial: 1 minuto de preparación y luego habla 1–2 minutos cubriendo cada punto. Te detienen a los 2 minutos.",de:"Offizielles Format: 1 Minute Vorbereitung, dann 1–2 Minuten sprechen und alle Punkte abdecken. Stopp nach 2 Minuten.",ko:"공식 형식: 1분 준비 후 1–2분 말하며 모든 항목을 다루세요. 2분에 중단됩니다."},
+"Part 3 lasts 4–5 minutes in the real test. Give an opinion, a reason, and an example, about 40–60 seconds per answer. Examiners reward developed ideas, not long pauses.": {zh:"正式考试 Part 3 共 4–5 分钟。给出观点、理由和例子，每题约 40–60 秒。考官看重展开的想法，不是长停顿。",ja:"本番の Part 3 は4〜5分。意見・理由・例を約40〜60秒で。長い沈黙より展開した考えが評価されます。",es:"La Parte 3 dura 4–5 minutos. Da opinión, razón y ejemplo, unos 40–60 segundos por respuesta.",de:"Teil 3 dauert 4–5 Minuten. Meinung, Grund und Beispiel, ca. 40–60 Sekunden je Antwort.",ko:"실제 시험 Part 3은 4–5분입니다. 의견, 이유, 예를 약 40–60초로 말하세요."},
+"Is the band estimate my official IELTS score?": {zh:"这个分数估计是我的官方雅思成绩吗？",ja:"このスコア推定は公式スコアですか？",es:"¿La estimación es mi nota oficial de IELTS?",de:"Ist die Bandeinschätzung meine offizielle IELTS-Note?",ko:"이 점수 추정이 공식 IELTS 점수인가요?"},
+"No. It is a practice estimate based on one short answer, meant to show you what to improve next. Your real score depends on the full test with a human examiner.": {zh:"不是。它是基于一次短回答的练习估计，用来指出下一步改进方向。真实成绩取决于与真人考官的完整考试。",ja:"いいえ。短い回答1つに基づく練習推定で、次に改善すべき点を示すものです。実際のスコアは人間試験官との全試験で決まります。",es:"No. Es una estimación de práctica basada en una respuesta corta. Tu nota real depende del examen completo con un examinador humano.",de:"Nein. Es ist eine Übungseinschätzung aus einer kurzen Antwort. Deine echte Note hängt von der vollständigen Prüfung mit Prüfer ab.",ko:"아니요. 짧은 답변 하나를 바탕으로 한 연습 추정입니다. 실제 점수는 인간 시험관과의 전체 시험으로 결정됩니다."},
+"How long should I speak?": {zh:"我应该说多久？",ja:"どれくらい話すべきですか？",es:"¿Cuánto debo hablar?",de:"Wie lange sollte ich sprechen?",ko:"얼마나 말해야 하나요?"},
+"The full IELTS Speaking test lasts 11–14 minutes. Part 1: 4–5 minutes of short questions, about 20–40 seconds per answer. Part 2: 1 minute to prepare, then speak for 1–2 minutes; the examiner stops you at 2 minutes. Part 3: 4–5 minutes of discussion, about 40–60 seconds per answer. This app follows the same timings.": {zh:"雅思口语全程 11–14 分钟。Part 1：4–5 分钟短问题，每题约 20–40 秒。Part 2：准备 1 分钟，说 1–2 分钟，2 分钟叫停。Part 3：4–5 分钟讨论，每题约 40–60 秒。本应用遵循相同时间。",ja:"IELTSスピーキング全体は11〜14分。Part 1：4〜5分、各約20〜40秒。Part 2：準備1分、1〜2分話す。Part 3：4〜5分、各約40〜60秒。本アプリも同じ時間です。",es:"El examen completo dura 11–14 minutos. Parte 1: 4–5 minutos, 20–40 segundos por respuesta. Parte 2: 1 minuto de preparación y 1–2 hablando. Parte 3: 4–5 minutos, 40–60 segundos por respuesta. Esta app sigue los mismos tiempos.",de:"Die ganze IELTS-Speaking-Prüfung dauert 11–14 Minuten. Teil 1: 4–5 Minuten, ca. 20–40 Sekunden je Antwort. Teil 2: 1 Minute Vorbereitung, 1–2 Minuten sprechen. Teil 3: 4–5 Minuten, ca. 40–60 Sekunden je Antwort. Diese App folgt denselben Zeiten.",ko:"IELTS 스피킹 전체는 11–14분입니다. Part 1: 4–5분, 답변당 약 20–40초. Part 2: 1분 준비, 1–2분 말하기. Part 3: 4–5분, 답변당 약 40–60초. 이 앱도 같은 시간을 따릅니다."},
+"Is my recording stored?": {zh:"我的录音会被保存吗？",ja:"録音は保存されますか？",es:"¿Se guarda mi grabación?",de:"Wird meine Aufnahme gespeichert?",ko:"녹음이 저장되나요?"},
+"No. Your audio is sent to the AI provider for transcription and feedback, held only in a temporary file during analysis, and deleted right after. This app does not store your recordings. Your practice history (question, date, and band estimate) is kept only in your own browser.": {zh:"不会。音频发送给 AI 服务商转写和反馈，分析时只存临时文件，之后立即删除。本应用不保存录音。练习历史只存在你自己的浏览器里。",ja:"いいえ。音声はAI事業者に送られ、分析中のみ一時ファイルに置かれ、直後に削除されます。録音は保存されません。履歴はブラウザ内のみです。",es:"No. Tu audio se envía al proveedor de IA, se guarda solo en un archivo temporal durante el análisis y se borra después. El historial queda solo en tu navegador.",de:"Nein. Dein Audio geht an den KI-Anbieter, liegt nur während der Analyse in einer temporären Datei und wird danach gelöscht. Verlauf bleibt nur in deinem Browser.",ko:"아니요. 오디오는 AI 제공업체로 전송되어 분석 중에만 임시 파일에 보관되고 바로 삭제됩니다. 기록은 브라우저에만 남습니다."},
+"Who can use this coach?": {zh:"谁可以使用这个陪练？",ja:"誰が使えますか？",es:"¿Quién puede usar este coach?",de:"Wer kann diesen Coach nutzen?",ko:"누가 사용할 수 있나요?"},
+"Anyone preparing for IELTS Speaking, wherever you are from. Pick a part, record an answer, and get feedback you can act on right away.": {zh:"任何准备雅思口语的人，无论你来自哪里。选一个 Part，录下回答，立刻得到可执行的反馈。",ja:"出身を問わず、IELTSスピーキングを準備する誰でも。パートを選び、録音し、すぐ使えるフィードバックを得られます。",es:"Cualquiera que se prepare para IELTS Speaking, sea de donde sea. Elige una parte, graba y recibe comentarios accionables.",de:"Jeder, der sich auf IELTS Speaking vorbereitet, egal woher. Teil wählen, aufnehmen, sofort umsetzbares Feedback erhalten.",ko:"어디 출신이든 IELTS 스피킹을 준비하는 누구나 사용할 수 있습니다. 파트를 고르고 녹음하면 바로 활용할 피드백을 받습니다."},
+"PRACTICE HISTORY": {zh:"练习历史",ja:"練習履歴",es:"HISTORIAL DE PRÁCTICA",de:"ÜBUNGSVERLAUF",ko:"연습 기록"},
+"Feedback is generated by AI. The band estimate is for practice only and is not an official IELTS score.": {zh:"反馈由 AI 生成。分数估计仅供练习，不是官方雅思成绩。",ja:"フィードバックはAI生成です。スコア推定は練習用で、公式IELTSスコアではありません。",es:"Los comentarios los genera IA. La estimación es solo de práctica, no una nota oficial de IELTS.",de:"Feedback wird von KI erzeugt. Die Bandeinschätzung ist nur Übung, keine offizielle IELTS-Note.",ko:"피드백은 AI가 생성합니다. 점수 추정은 연습용이며 공식 IELTS 점수가 아닙니다."}
+};
+function applyLanguage(lang) {
+  document.querySelectorAll("section.card h2, section.card h3, section.card p, section.card summary, footer").forEach(el => {
+    if (el.closest("#result")) return;
+    if (!el.dataset.en) el.dataset.en = el.textContent.trim();
+    const key = el.dataset.en.replace(/^■\s*/, "");
+    const entry = I18N[key];
+    if (!entry) return;
+    const text = lang === "en" ? key : (entry[lang] || key);
+    const sq = el.querySelector(".sq");
+    if (sq) { el.innerHTML = ""; el.appendChild(sq); el.appendChild(document.createTextNode(" " + text)); }
+    else el.textContent = text;
+  });
+}
+$("langSelect").value = localStorage.getItem("ielts-coach-lang") || "en";
+applyLanguage($("langSelect").value);
+$("langSelect").addEventListener("change", () => {
+  localStorage.setItem("ielts-coach-lang", $("langSelect").value);
+  applyLanguage($("langSelect").value);
+});
 pickQuestion();
 renderHistory();
 
@@ -1032,7 +1123,12 @@ def analyze():
             response_format={"type": "json_object"},
             temperature=0.4,
             messages=[
-                {"role": "system", "content": FEEDBACK_SYSTEM_PROMPT},
+                {
+                    "role": "system",
+                    "content": feedback_prompt(
+                        request.form.get("language", "en").strip()
+                    ),
+                },
                 {
                     "role": "user",
                     "content": f"IELTS question: {question}\n\nStudent's answer transcript:\n{transcript}",
