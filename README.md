@@ -7,7 +7,7 @@ An open-source web app that helps students practice IELTS Speaking. Pick a Part 
 
 ## About the maintainer
 
-I am a new but very enthusiastic developer and a student. I built IELTS Speaking Coach as an open-source project to help fellow students practice IELTS speaking with AI feedback, and I am its primary maintainer. I am actively developing it, testing it with classmates, and improving it based on their feedback. I hope to be accepted into Codex for Open Source so I can keep building and maintaining this project for other students.
+I am a new but very enthusiastic developer and a student. I built IELTS Speaking Coach as an open-source project to help fellow students practice IELTS speaking with AI feedback, and I am its primary maintainer. I am actively developing it, testing it with classmates, and improving it based on their feedback. I hope to be accepted into Codex for Open Source so I can keep building and maintaining this project for other students. If accepted, I hope to use the six months of ChatGPT Pro with Codex to keep developing and complete the project I am working on — improving the feedback quality, expanding the question bank, and making it genuinely useful for IELTS candidates everywhere.
 
 ## What it does
 
