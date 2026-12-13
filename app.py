@@ -267,6 +267,11 @@ INDEX_HTML = r"""
   audio { width: 100%; margin-top: 14px; }
   .upload { font-size: 14px; color: var(--muted); margin-top: 16px; }
   .upload input { font: inherit; font-size: 13px; margin-top: 6px; max-width: 100%; }
+  #prepNotes {
+    width: 100%; box-sizing: border-box; margin-top: 12px; padding: 10px 12px;
+    font: inherit; font-size: 14px; color: var(--ink); background: #fff;
+    border: 3px solid var(--ink); box-shadow: var(--shadow-sm); resize: vertical;
+  }
   .error { color: #b42318; font-size: 14px; font-weight: 500; margin-top: 12px; min-height: 1em; }
   .loading { color: var(--muted); font-size: 14px; margin-top: 10px; font-family: "IBM Plex Mono", monospace; }
   .result h2 {
@@ -373,7 +378,15 @@ INDEX_HTML = r"""
     <div><span class="topic" id="topic"></span></div>
     <p class="question" id="question"></p>
     <p class="hint" id="partHint"></p>
-    <button id="newQuestion" type="button">▸ New question</button>
+        <button id="newQuestion" type="button">▸ New question</button>
+    <div id="prepBox" hidden>
+      <p class="hint" style="margin:14px 0 0">Part 2 prep: you get 1 minute to think, like the real test. Start the countdown, jot key words, then record when you are ready.</p>
+      <div class="row">
+        <button id="prepBtn" type="button">▶ Start 1-minute prep</button>
+        <span class="timer" id="prepTimer">01:00</span>
+      </div>
+      <textarea id="prepNotes" rows="3" placeholder="Notes: key words only, not full sentences…"></textarea>
+    </div>
   </section>
 
   <section class="card">
@@ -552,8 +565,35 @@ function pickQuestion() {
   currentQuestion = next;
   $("topic").textContent = "Topic: " + next.topic;
   $("question").textContent = next.question;
-  $("partHint").textContent = PART_HINTS[currentPart];
+    $("partHint").textContent = PART_HINTS[currentPart];
+  $("prepBox").hidden = currentPart !== 2;
+  resetPrep();
+  if (currentPart === 2) $("prepNotes").value = "";
 }
+
+let prepId = null;
+function resetPrep() {
+  if (prepId) { clearInterval(prepId); prepId = null; }
+  $("prepTimer").textContent = "01:00";
+  $("prepBtn").disabled = false;
+  $("prepBtn").textContent = "▶ Start 1-minute prep";
+}
+$("prepBtn").addEventListener("click", () => {
+  let left = 60;
+  $("prepBtn").disabled = true;
+  $("prepBtn").textContent = "Preparing…";
+  $("prepTimer").textContent = "01:00";
+  prepId = setInterval(() => {
+    left -= 1;
+    $("prepTimer").textContent = fmt(Math.max(left, 0));
+    if (left <= 0) {
+      clearInterval(prepId);
+      prepId = null;
+      $("prepBtn").disabled = false;
+      $("prepBtn").textContent = "Prep time up — start recording!";
+    }
+  }, 1000);
+});
 
 document.querySelectorAll(".tab").forEach(tab => {
   tab.addEventListener("click", () => {
