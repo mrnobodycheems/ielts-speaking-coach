@@ -637,3 +637,219 @@ function renderResult(data) {
       "</li>").join("") ||
     "<li>No obvious grammar mistakes found. Well done.</li>";
   $("rVocabulary").innerHTML =
+    (data.vocabulary || []).map(v =>
+      "<li>" + esc(v.original) + " → <span class='fixed'>" + esc(v.better) + "</span></li>"
+    ).join("") || "<li>Your word choice already sounds natural.</li>";
+  $("rBetter").textContent = data.better_version || "";
+  $("rFluency").textContent = data.fluency || "";
+  $("rBand").textContent = data.band_estimate || "";
+  $("rEncouragement").textContent = data.encouragement || "";
+  $("result").hidden = false;
+  $("result").scrollIntoView({ behavior: "smooth" });
+}
+
+function saveHistory(data) {
+  const key = "ielts-coach-history";
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) { list = []; }
+  list.unshift({
+    date: new Date().toLocaleString("en-GB"),
+    question: currentQuestion ? currentQuestion.question : "",
+    band: data.band_estimate || ""
+  });
+  localStorage.setItem(key, JSON.stringify(list.slice(0, 20)));
+  renderHistory();
+}
+
+function renderHistory() {
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem("ielts-coach-history") || "[]"); } catch (e) { list = []; }
+  if (!list.length) { $("historyCard").hidden = true; return; }
+  $("historyCard").hidden = false;
+  $("history").innerHTML = list.map(item =>
+    "<div class='history-item'><div>" + esc(item.question) + "</div>" +
+    "<div class='history-meta'>" + esc(item.date) + " · practice band " + esc(item.band) + "</div></div>"
+  ).join("");
+}
+
+$("submitBtn").addEventListener("click", async () => {
+  if (!audioBlob) return;
+  $("error").textContent = "";
+  $("loading").hidden = false;
+  $("submitBtn").disabled = true;
+  const form = new FormData();
+  form.append("audio", audioBlob, audioName);
+  form.append("question", currentQuestion ? currentQuestion.question : "");
+  try {
+    const resp = await fetch("/analyze", { method: "POST", body: form });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || "Analysis failed. Please try again in a moment.");
+    renderResult(data);
+    saveHistory(data);
+  } catch (err) {
+    $("error").textContent = err.message || "Something went wrong with the network. Please try again in a moment.";
+  } finally {
+    $("loading").hidden = true;
+    $("submitBtn").disabled = false;
+  }
+});
+
+pickQuestion();
+renderHistory();
+
+// ---- Pixel mouse effects: grid-snapped trail + click burst (subtle) ----
+(function () {
+  const finePointer = window.matchMedia("(pointer: fine)").matches;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!finePointer || reducedMotion) return;
+
+  const canvas = $("fxCanvas");
+  const ctx = canvas.getContext("2d");
+  const COLORS = ["#2563eb", "#5b8cff", "#f5b301", "#17203a"];
+  const GRID = 12;
+  let particles = [];
+  let rafId = null;
+  let lastSpawn = 0;
+  let lastCell = "";
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener("resize", resize);
+
+  function spawn(x, y, burst) {
+    const n = burst ? 10 : 1;
+    for (let i = 0; i < n; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = burst ? 0.6 + Math.random() * 1.8 : 0;
+      particles.push({
+        x: Math.round(x / GRID) * GRID,
+        y: Math.round(y / GRID) * GRID,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - (burst ? 0.6 : 0),
+        size: burst ? 4 + Math.random() * 4 : 7,
+        life: 1,
+        decay: burst ? 0.03 + Math.random() * 0.02 : 0.045,
+        color: COLORS[Math.floor(Math.random() * COLORS.length)]
+      });
+    }
+    if (particles.length > 140) particles.splice(0, particles.length - 140);
+    if (!rafId) rafId = requestAnimationFrame(tick);
+  }
+
+  function tick() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles = particles.filter(p => p.life > 0);
+    for (const p of particles) {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.045;
+      p.life -= p.decay;
+      const s = Math.max(1, Math.round(p.size * p.life));
+      ctx.globalAlpha = Math.max(0, p.life) * 0.75;
+      ctx.fillStyle = p.color;
+      ctx.fillRect(Math.round(p.x / 2) * 2, Math.round(p.y / 2) * 2, s, s);
+    }
+    ctx.globalAlpha = 1;
+    rafId = particles.length ? requestAnimationFrame(tick) : null;
+    if (!particles.length) ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  window.addEventListener("mousemove", (e) => {
+    const now = performance.now();
+    const cell = Math.round(e.clientX / GRID) + ":" + Math.round(e.clientY / GRID);
+    if (now - lastSpawn < 36 || cell === lastCell) return;
+    lastSpawn = now;
+    lastCell = cell;
+    spawn(e.clientX, e.clientY, false);
+  }, { passive: true });
+
+  window.addEventListener("mousedown", (e) => {
+    spawn(e.clientX, e.clientY, true);
+  }, { passive: true });
+})();
+</script>
+</body>
+</html>
+
+"""
+
+
+@app.route("/")
+def index():
+    demo_mode = not get_ai_config()["api_key"]
+    return render_template_string(INDEX_HTML, questions=QUESTIONS, demo_mode=demo_mode)
+
+
+@app.route("/analyze", methods=["POST"])
+def analyze():
+    if "audio" not in request.files or request.files["audio"].filename == "":
+        return jsonify({"error": "No audio received. Please record an answer or choose an audio file first."}), 400
+
+    audio_file = request.files["audio"]
+    question = request.form.get("question", "").strip()
+
+    config = get_ai_config()
+    client = get_ai_client(config)
+    if client is None:
+        # Demo mode: skip the API and return sample feedback for UI testing
+        result = dict(DEMO_FEEDBACK)
+        result["demo"] = True
+        result["question"] = question
+        return jsonify(result)
+
+    # Save to a temp file (the transcription API needs a file object;
+    # keeping the extension helps it detect the format)
+    suffix = os.path.splitext(secure_filename(audio_file.filename))[1] or ".webm"
+    tmp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+            audio_file.save(tmp.name)
+            tmp_path = tmp.name
+
+        with open(tmp_path, "rb") as fh:
+            transcription = client.audio.transcriptions.create(
+                model=config["asr_model"],
+                file=fh,
+                language="en",
+            )
+        transcript = (transcription.text or "").strip()
+        if not transcript:
+            return jsonify({"error": "We couldn't hear that recording clearly. Please move closer to the microphone and try again."}), 422
+
+        completion = client.chat.completions.create(
+            model=config["chat_model"],
+            response_format={"type": "json_object"},
+            temperature=0.4,
+            messages=[
+                {"role": "system", "content": FEEDBACK_SYSTEM_PROMPT},
+                {
+                    "role": "user",
+                    "content": f"IELTS question: {question}\n\nStudent's answer transcript:\n{transcript}",
+                },
+            ],
+        )
+        feedback = json.loads(completion.choices[0].message.content)
+    except Exception as exc:  # API errors, network issues, etc. -> friendly message
+        app.logger.exception("analyze failed")
+        return jsonify({"error": f"Analysis failed. Please try again in a moment. ({type(exc).__name__})"}), 502
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            os.unlink(tmp_path)
+
+    feedback["transcript"] = transcript
+    feedback["question"] = question
+    feedback["demo"] = False
+    return jsonify(feedback)
+
+
+@app.errorhandler(413)
+def too_large(_err):
+    return jsonify({"error": "That audio file is too large. Please keep it under 25MB (recordings under 2 minutes)."}), 413
+
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", "5000"))
+    app.run(host="0.0.0.0", port=port, debug=False)
