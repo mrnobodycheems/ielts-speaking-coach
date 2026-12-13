@@ -368,6 +368,7 @@ INDEX_HTML = r"""
     <h1>IELTS<br><span class="hl">SPEAKING</span> COACH</h1>
     <p>Record an answer to a real IELTS question and get AI feedback on pronunciation, grammar, and vocabulary — in seconds, for IELTS candidates everywhere.</p>
     <div class="pixel-rule" aria-hidden="true"></div>
+    <p style="margin:14px 0 0"><a class="download-link" href="https://github.com/mrnobodycheems/ielts-speaking-coach" target="_blank" rel="noopener">★ Welcome to my GitHub — star this project</a></p>
   </header>
 
   {% if demo_mode %}
