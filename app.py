@@ -1010,6 +1010,7 @@ applyLanguage($("langSelect").value);
 $("langSelect").addEventListener("change", () => {
   localStorage.setItem("ielts-coach-lang", $("langSelect").value);
   applyLanguage($("langSelect").value);
+  if (typeof applyTheme === "function") applyTheme();
 });
 // ---- Theme color presets (readable, classic palettes only) ----
 const THEMES = [
@@ -1019,6 +1020,14 @@ const THEMES = [
   { name: "Warm Amber", accent: "#b45309", dark: "#92400e", soft: "#fdeeda", bg: "#fdf6ec" },
   { name: "Royal Purple", accent: "#7c3aed", dark: "#6d28d9", soft: "#e9e2ff", bg: "#f3f0fd" }
 ];
+const THEME_LABELS = {
+  en: ["Theme", "Blue", "Christmas Red", "Forest Green", "Warm Amber", "Royal Purple"],
+  zh: ["主题", "蓝色", "圣诞红", "森林绿", "暖琥珀", "皇家紫"],
+  ja: ["テーマ", "ブルー", "クリスマスレッド", "フォレストグリーン", "ウォームアンバー", "ロイヤルパープル"],
+  es: ["Tema", "Azul", "Rojo navideño", "Verde bosque", "Ámbar cálido", "Púrpura real"],
+  de: ["Thema", "Blau", "Weihnachtsrot", "Waldgrün", "Warmes Bernstein", "Königslila"],
+  ko: ["테마", "파랑", "크리스마스 레드", "포레스트 그린", "웜 앰버", "로열 퍼플"]
+};
 let themeIndex = Math.min(THEMES.length - 1, Math.max(0, parseInt(localStorage.getItem("ielts-coach-theme") || "0", 10) || 0));
 function applyTheme() {
   const t = THEMES[themeIndex];
@@ -1027,7 +1036,8 @@ function applyTheme() {
   root.setProperty("--accent-dark", t.dark);
   root.setProperty("--accent-soft", t.soft);
   root.setProperty("--bg", t.bg);
-  $("themeBtn").textContent = "🎨 Theme: " + t.name;
+  const labels = THEME_LABELS[$("langSelect").value] || THEME_LABELS.en;
+  $("themeBtn").textContent = "🎨 " + labels[0] + ": " + labels[themeIndex + 1];
   localStorage.setItem("ielts-coach-theme", String(themeIndex));
 }
 $("themeBtn").addEventListener("click", () => {
